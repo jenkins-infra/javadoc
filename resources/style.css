@@ -30,3 +30,31 @@ div {
 	border: 1px solid #ccc;
 	border-radius: 10px;
 }
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		color-scheme: dark;
+	}
+
+	body {
+		background-color: #12151b;
+		color: #e7eaf0;
+	}
+
+	a {
+		color: #8db0ff;
+	}
+
+	a:hover {
+		color: #bfd2ff;
+	}
+
+	div {
+		background-color: #1b2029;
+		border-color: #323a47;
+	}
+
+	.missing {
+		color: #a0a9b8;
+	}
+}
