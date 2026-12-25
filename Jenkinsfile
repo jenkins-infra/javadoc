@@ -1,5 +1,4 @@
 #!/usr/bin/env groovy
-
 properties([
     buildDiscarder(logRotator(numToKeepStr: '2')),
     pipelineTriggers([cron('H 5 * * 3')]),
@@ -8,6 +7,7 @@ properties([
 node('linux') {
     checkout scm
 
+    // Workspace cleanup in case we need to run this job from permanent trusted.ci.jenkins.io agent
     dir("scripts/build") {
         deleteDir()
     }
@@ -18,23 +18,15 @@ node('linux') {
 
     stage('Generate Javadocs') {
         withEnv([
-                "PATH+MVN=${tool 'mvn'}/bin",
-                "JAVA_HOME=${tool 'jdk11'}",
+                "JAVA_HOME=${tool 'jdk17'}",
                 "PATH+GROOVY=${tool 'groovy'}/bin",
-                "PATH+JAVA=${tool 'jdk11'}/bin",
+                "PATH+JAVA=${tool 'jdk17'}/bin",
         ]) {
-            if (infra.isTrusted()) {
+            if (infra.isTrustedCiController()) {
                 sh './scripts/generate-javadoc.sh'
             } else {
-                withCredentials([usernamePassword(
-                    credentialsId: 'artifact-caching-proxy-credentials',
-                    usernameVariable: 'ARTIFACT_CACHING_PROXY_USERNAME',
-                    passwordVariable: 'ARTIFACT_CACHING_PROXY_PASSWORD'
-                )]) {
-                    def repositoryOrigin = "https://repo." + (env.ARTIFACT_CACHING_PROXY_PROVIDER ?: 'azure') + ".jenkins.io"
-                    withEnv(["ARTIFACT_CACHING_PROXY_ORIGIN=${repositoryOrigin}"]) {
-                        sh './scripts/generate-javadoc.sh'
-                    }
+                infra.withArtifactCachingProxy(true) {
+                    sh './scripts/generate-javadoc.sh'
                 }
             }
         }
@@ -56,23 +48,12 @@ node('linux') {
                             onlyIfSuccessful: true
     }
 
-    if (infra.isTrusted()){
+    if (infra.isTrustedCiController()){
         stage('Publish on Azure') {
-            /* -> https://github.com/Azure/blobxfer
-            Require credential 'JAVADOC_STORAGEACCOUNTKEY' set to the storage account key */
-            withCredentials([string(credentialsId: 'JAVADOC_STORAGEACCOUNTKEY', variable: 'JAVADOC_STORAGEACCOUNTKEY')]) {
-                sh './scripts/blobxfer upload \
-                --local-path /data/site \
-                --storage-account-key $JAVADOC_STORAGEACCOUNTKEY \
-                --storage-account prodjavadoc \
-                --remote-path javadoc \
-                --recursive \
-                --mode file \
-                --skip-on-md5-match \
-                --file-md5 \
-                --connect-timeout 30 \
-                --delete'
-            }
+            infra.deployWebsite('build/site')
+        }
+        stage ('Publish build report') {
+            publishBuildStatusReport()
         }
     }
 
