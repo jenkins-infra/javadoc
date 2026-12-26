@@ -39,10 +39,11 @@ public class JavadocGroupBuilder {
 
 
         // Header
-        indexHtml << "<html><head><title>${title}</title>"
+        indexHtml << "<!DOCTYPE html><html lang='en'><head><title>${title}</title>"
         indexHtml << '<meta http-equiv="content-type" content="text/html; charset=UTF-8"/>'
+        indexHtml << '<meta name="viewport" content="width=device-width, initial-scale=1"/>'
         indexHtml << '<link rel="stylesheet" type="text/css" href="style.css"/>'
-        indexHtml << '</head><body>'
+        indexHtml << '</head><body><main class="cards">'
     }
 
     public JavadocGroupBuilder withArtifact(Artifact artifact) {
@@ -105,18 +106,18 @@ public class JavadocGroupBuilder {
                 dest:plugin_dir,
                 overwrite:true)
 
-            indexHtml << "<div id='${id}'><h2><a href='${id}/'>${name}</a><span class='version'>${version}</span></h2><p><tt>${id}</tt></p><p><a href='${id}/'>Javadoc</a></p><p>${pageHyperlink(pageURL)}</p></div>"
+            indexHtml << "<div id='${id}' class='card'><h2><a href='${id}/'>${name}</a><span class='version'>${version}</span></h2><p class='id'>${capitalizeFirstLetter(artifactType)} ID: <code>${id}</code></p><p class='links'><a href='${id}/'>Javadoc</a>${pageHyperlink(pageURL)}</p></div>"
             jsonUrlMap[id] = [url: pageURL]
         } catch (FileNotFoundException e) {
 
             // This will only be encountered if there is no javadocs in our repo. We can safely move on.
             println "No javadoc found for ${artifactType}: ${id}. Tried ${pluginLoc}"
-            indexHtml << "<div id='${id}' class='missing'><h2>${name}<span class='version'>${version}</span></h2><p><tt>${id}</tt></p><p>No Javadoc has been published for this ${artifactType}.</p><p>${pageHyperlink(pageURL)}</p></div>"
+            indexHtml << "<div id='${id}' class='card missing'><h2>${name}<span class='version'>${version}</span></h2><p class='id'>${capitalizeFirstLetter(artifactType)} ID: <code>${id}</code></p><p>No Javadoc has been published for this ${artifactType}.</p><p class='links'>${pageHyperlink(pageURL)}</p></div>"
         } catch (org.apache.tools.ant.BuildException e) {
 
             // This has happened when javadocs were corrupt in the repo. We can safely move on.
             println "Corrupt javadoc found for ${artifactType}: ${id}. Tried ${pluginLoc} got exception ${e}"
-            indexHtml << "<div id='${id}' class='missing'><h2>${name}<span class='version'>${version}</span></h2><p><tt>${id}</tt></p><p>Corrupt Javadoc published for this ${artifactType}.</p><p>${pageHyperlink(pageURL)}</p></div>"
+            indexHtml << "<div id='${id}' class='card missing'><h2>${name}<span class='version'>${version}</span></h2><p class='id'>${capitalizeFirstLetter(artifactType)} ID: <code>${id}</code></p><p>Corrupt Javadoc published for this ${artifactType}.</p><p class='links'>${pageHyperlink(pageURL)}</p></div>"
         } finally {
             fos.close();
         }
@@ -176,7 +177,7 @@ public class JavadocGroupBuilder {
     }
 
     public void build() {
-        indexHtml << '</body></html>'
+        indexHtml << '</main></body></html>'
         new File("build/site/${path}/index.html").text = indexHtml
 
         // copy CSS anf JS into output
@@ -190,10 +191,10 @@ public class JavadocGroupBuilder {
     private String pageHyperlink(String pageURL) {
         if (pageURL == null) {
             // Try guessing GitHub repo?
-            return "No homepage found";
+            return "<span>No homepage found</span>";
         }
 
-        return "<a href=\"${pageURL}\"/>${capitalizeFirstLetter(this.artifactType)} Information</a>"
+        return "<a href=\"${pageURL}\">${capitalizeFirstLetter(this.artifactType)} Information</a>"
     }
 
     private String capitalizeFirstLetter(String original) {
