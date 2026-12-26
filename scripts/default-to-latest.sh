@@ -23,13 +23,18 @@ done
 pushd "${SITE_DIR}"
 mv index.html index-core.html
 cat >index.html <<EOF
-<html><head><title>Jenkins Javadoc</title>
+<!DOCTYPE html>
+<html lang="en"><head><title>Jenkins Javadoc</title>
 <meta http-equiv="content-type" content="text/html; charset=UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
 <link rel="stylesheet" type="text/css" href="style.css"/>
-<div><h2><a href="index-core.html">Jenkins core</a></h2>${available_javadoc_links}</div>
-<div><h2><a href="plugin/">Jenkins plugins</a></div>
-<div><h2><a href="component/">Jenkins components</a></div>
-</head><body>
+</head><body><main class="cards">
+<div class="card"><h2><a href="index-core.html">Jenkins core</a></h2><p>${available_javadoc_links}</p></div>
+<a class="card" href="plugin/"><h2>Jenkins plugins</h2></a>
+<a class="card" href="component/"><h2>Jenkins components</h2></a>
+</main>
+<footer><a href="https://github.com/jenkins-infra/javadoc">jenkins-infra/javadoc on GitHub</a></footer>
+</body></html>
 EOF
 popd
 cp "$(dirname "$0")/../resources/style.css" "${SITE_DIR}"
